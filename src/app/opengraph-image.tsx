@@ -1,15 +1,6 @@
-import { pageCard } from '@/lib/cards';
+import { card, OG_SIZE } from '@/lib/server/og';
 
 export const runtime = 'nodejs';
-export const alt = 'WikiRush by Duelio: the Wikipedia link race game';
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = 'image/png';
-
-export default function Image() {
-  return pageCard({
-    fmt: 'wide',
-    question: 'Race Wikipedia. Beat the clock.',
-    labelA: 'WikiRush',
-    labelB: 'Duelio',
-  });
-}
+export default function Image() { return card('Rate anything', 'Thumbs up, thumbs down, and a new duel every hour.'); }

@@ -1,28 +1,16 @@
 import type { MetadataRoute } from 'next';
+import { safeRpc } from '@/lib/server/db';
 import { SITE_URL } from '@/lib/site';
-import { getStore } from '@/lib/store';
-import { listMatchups } from '@/lib/matchups';
+import type { Category, Item } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let dilemmas: Awaited<ReturnType<ReturnType<typeof getStore>['listDilemmas']>> = [];
-  try {
-    dilemmas = await getStore().listDilemmas({ status: 'published' });
-  } catch {
-    /* sitemap still lists static pages */
+  const categories = await safeRpc<Category[]>('api_categories', {}, []);
+  const items: Item[] = [];
+  for (let offset = 0; offset < 5000; offset += 100) {
+    const page = await safeRpc('api_items', { p_q: '', p_category: '', p_sort: 'new', p_limit: 100, p_offset: offset, p_viewer: null }, { total: 0, items: [] as Item[] });
+    items.push(...page.items);
+    if (page.items.length < 100) break;
   }
-  const matchups = await listMatchups(1000);
-  return [
-    { url: `${SITE_URL}/wikirush`, changeFrequency: 'daily' as const, priority: 1 },
-    { url: `${SITE_URL}/wikirush/how-to-play`, priority: 0.8 },
-    { url: `${SITE_URL}/wikirush/streamers`, priority: 0.8 },
-    { url: `${SITE_URL}/leaderboard`, changeFrequency: 'daily' as const },
-    { url: `${SITE_URL}/records`, changeFrequency: 'daily' as const },
-    { url: `${SITE_URL}/`, priority: 0.9 },
-    { url: `${SITE_URL}/submit` },
-    { url: `${SITE_URL}/guidelines` },
-    ...dilemmas.map((d) => ({ url: `${SITE_URL}/d/${d.slug}`, lastModified: d.updatedAt })),
-    ...matchups.map((m) => ({ url: `${SITE_URL}/matchup/${m.slug}`, lastModified: m.createdAt })),
-  ];
+  return ['', '/browse', '/lists', '/rate', '/top', ...categories.map((c) => `/lists/${c.slug}`), ...items.map((i) => `/t/${i.slug}`)].map((p) => ({ url: `${SITE_URL}${p}` }));
 }
